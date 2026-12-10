@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13233F">
+<title>Absen Kantor · HRIS Janguleee</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{--navy:#13233F;--navy2:#1C3157;--sand:#E8A33D;--ink:#1B2433;--muted:#5B6577;--line:#E4E7EC;--bg:#F5F6F8;
+        --ok:#1E6B3A;--okbg:#E3F4E8;--warn:#8A3F08;--warnbg:#FDEBD3;--bad:#9B1C1C;--badbg:#FBE1E1}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  header{background:var(--navy);color:#fff;padding:18px 20px 84px;border-radius:0 0 28px 28px}
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--sand);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .brand b{display:block;font-size:15px}.brand small{font-size:11px;letter-spacing:1.5px;color:#B8C3D9}
+  .avatar{width:38px;height:38px;border-radius:50%;background:var(--navy2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#E6EBF4}
+  .hello{margin-top:22px}.hello p{margin:0;color:#C9D2E3;font-size:14px}.hello h1{margin:4px 0 0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+  main{padding:0 16px 32px;margin-top:-64px;display:flex;flex-direction:column;gap:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(19,35,63,.06);animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}.card:nth-child(5){animation-delay:.24s}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .clock{font-size:44px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .muted{color:var(--muted);font-size:13px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap}
+  .chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.neu{background:#EEF1F6;color:#3F4756}
+  .sched{display:flex;gap:10px;margin-top:14px}
+  .sched div{flex:1;background:#F7F8FA;border-radius:14px;padding:10px 12px}.sched small{display:block;font-size:11px;color:var(--muted);font-weight:600}.sched b{font-size:16px}
+  .live{margin-top:12px;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;display:none}
+  h2{margin:0;font-size:15px;font-weight:800}
+  .loc{display:flex;gap:12px;align-items:flex-start;margin-top:12px}
+  .ico{width:40px;height:40px;border-radius:12px;background:#EEF1F6;color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+  .loc b{display:block;font-size:15px}.loc a{font-size:13px;font-weight:700;color:var(--navy)}
+  .link{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:700;color:var(--navy);text-decoration:underline;cursor:pointer}
+  .selfie{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:12px}
+  .shot{width:168px;height:168px;border-radius:50%;background:#EEF1F6;border:3px dashed #C7CEDA;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s}
+  .shot:active{transform:scale(.97)}.shot.has{border:3px solid var(--sand)}.shot img{width:100%;height:100%;object-fit:cover}
+  .shot span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--navy)}
+  button.shot{padding:0;font:inherit}
+  .camwrap{position:fixed;inset:0;background:#0B1424;display:none;flex-direction:column;z-index:20;color:#fff}
+  .camwrap.on{display:flex;animation:fade .2s both}
+  .camtop{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;font-size:14px;font-weight:600}
+  .camx{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center}
+  .viewport{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .viewport video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .ring{position:absolute;width:72vw;max-width:320px;aspect-ratio:3/4;border-radius:50%;box-shadow:0 0 0 9999px rgba(11,20,36,.55);border:3px solid var(--sand)}
+  .cambot{display:flex;align-items:center;justify-content:space-between;padding:22px 28px 34px}
+  .camtime{width:72px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#C9D2E3}
+  .shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:transparent;padding:5px}
+  .shutter span{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s}
+  .shutter:active span{transform:scale(.88)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{height:54px;border-radius:16px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,box-shadow .2s,opacity .2s}
+  .btn:active{transform:scale(.98)}.btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.pri{background:var(--navy);color:#fff;box-shadow:0 10px 24px rgba(19,35,63,.22)}.btn.sec{background:#fff;color:var(--navy);border:1.5px solid #CFD5DF}
+  .hist{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+  .hist div{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid #EEF1F6;font-size:14px}
+  .hist div:last-child{border-bottom:0}
+  details{font-size:12px;color:var(--muted)}summary{font-weight:700;cursor:pointer;color:var(--ink);font-size:13px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#F7F8FA;border-radius:10px;padding:10px;font-size:11px;margin:10px 0 0}
+  .sheet{position:fixed;inset:0;background:rgba(19,35,63,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+  .sheet.on{display:flex;animation:fade .2s both}@keyframes fade{from{opacity:0}to{opacity:1}}
+  .panel{width:100%;max-width:480px;background:#fff;border-radius:26px 26px 0 0;padding:26px 22px 30px;text-align:center;animation:up .35s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .tick{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;animation:pop .45s .1s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  .panel h3{margin:0;font-size:20px;font-weight:800}.panel .big{font-size:34px;font-weight:800;letter-spacing:-1px;margin:6px 0}
+  .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+  .login{position:fixed;inset:0;background:var(--navy);color:#fff;display:none;flex-direction:column;justify-content:space-between;padding:40px 26px 34px;z-index:30}
+  .login.on{display:flex;animation:fade .3s both}
+  .login h1{margin:26px 0 10px;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.6px}
+  .login p{margin:0;color:#C9D2E3;font-size:15px;line-height:1.55}
+  .gbox{background:#fff;border-radius:20px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--ink)}
+  .gbox small{font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+  .out{background:none;border:0;color:#C9D2E3;font:inherit;font-size:12px;font-weight:700;padding:6px 0;cursor:pointer;text-decoration:underline}
+  .err{background:var(--badbg);color:var(--bad);border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="loginJudul">
+  <div>
+    <div class="brand"><div class="logo">J</div><div><b>Janguleee</b><small>HRIS</small></div></div>
+    <h1 id="loginJudul">Absen kantor<br>CV Janguleee</h1>
+    <p>Masuk dengan akun Google yang sudah didaftarkan HR untuk absen masuk dan pulang.</p>
+  </div>
+  <div class="gbox">
+    <div id="gbtn"></div>
+    <small id="loginInfo">Absen memakai lokasi GPS dan foto selfie langsung dari kamera depan.</small>
+  </div>
+</div>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div class="brand"><div class="logo">J</div><div><b>Janguleee</b><small>HRIS</small></div></div>
+      <div class="avatar" id="avatar">··</div>
+    </div>
+    <div class="hello"><p id="tgl">Memuat…</p><h1 id="sapa">Halo</h1><button type="button" class="out" id="keluar">Keluar</button></div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row"><span class="muted">Waktu server (WIB)</span><span class="chip neu" id="hariChip">—</span></div>
+      <div class="clock" id="jam">--:--:--</div>
+      <div class="sched">
+        <div><small>Jam masuk</small><b id="jm">09.00</b></div>
+        <div><small>Jam pulang</small><b id="jp">17.00</b></div>
+      </div>
+      <div class="live" id="live"></div>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2>Lokasi</h2><button class="link" id="cekLagi" type="button">Cek ulang</button></div>
+      <div class="loc">
+        <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+        <div><b id="locTitle">Mengecek lokasi…</b><span class="muted" id="locSub">Izinkan akses lokasi bila diminta.</span><br><a id="mapLink" href="#" target="_blank" rel="noopener">Lihat titik kantor di peta</a></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Foto selfie</h2>
+      <div class="selfie">
+        <button type="button" class="shot" id="shot" aria-label="Buka kamera depan">
+          <span id="shotHint"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Buka kamera</span>
+        </button>
+        <span class="muted" id="fotoInfo">Wajib, langsung dari kamera depan</span>
+      </div>
+    </section>
+
+    <div class="err" id="err"></div>
+
+    <div class="btns">
+      <button class="btn pri" id="bMasuk" type="button" disabled>Absen Masuk</button>
+      <button class="btn sec" id="bPulang" type="button" disabled>Absen Pulang</button>
+    </div>
+
+    <section class="card">
+      <h2>Riwayat hari ini</h2>
+      <div class="hist" id="hist"><span class="muted" style="padding:10px 0">Belum ada absen hari ini.</span></div>
+    </section>
+
+    <section class="card">
+      <details><summary>Info teknis untuk tes</summary><pre id="diag">—</pre></details>
+    </section>
+  </main>
+</div>
+
+<div class="camwrap" id="camwrap" role="dialog" aria-modal="true" aria-label="Kamera selfie">
+  <div class="camtop"><span>Posisikan wajah di dalam lingkaran</span><button type="button" class="camx" id="camTutup" aria-label="Tutup kamera"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="viewport"><video id="video" autoplay playsinline muted></video><div class="ring"></div></div>
+  <div class="cambot"><span class="camtime" id="camJam">--:--:--</span><button type="button" class="shutter" id="jepret" aria-label="Ambil foto"><span></span></button><span style="width:72px"></span></div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="hasilJudul">
+  <div class="panel">
+    <div class="tick" id="tick"></div>
+    <h3 id="hasilJudul">Absen tercatat</h3>
+    <div class="big" id="hasilJam">--:--:--</div>
+    <div id="hasilStatus" style="margin-bottom:6px"></div>
+    <div class="muted" id="hasilLok"></div>
+    <button class="btn pri" type="button" id="tutup" style="width:100%;margin-top:22px">Selesai</button>
+  </div>
+</div>
+
+<script>
+  var INFO = null, OFFSET = 0, FOTO = null, POS = null, GPS_ERR = '', D = {};
+  var ZONA = 'Asia/Jakarta';
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyndHOVaqnkZThg2vYxHiDR0ZIlVUwPY7NKTsqF9L4YaS7I2PZ2uJnGNK5v6o8YaIv5Tg/exec';
+  var CLIENT_ID = '269750027728-n8j3o1pbmtpnkevu1bn92s1bbfhlt850.apps.googleusercontent.com';
+  var TOKEN = null;
+  try { TOKEN = sessionStorage.getItem('hris_token'); } catch (e) {}
+
+  function api(action, data){
+    var body = Object.assign({ action: action, token: TOKEN }, data || {});
+    return fetch(API_URL, { method: 'POST', body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) { var er = new Error(j.error || 'Gagal'); er.kode = j.kode; throw er; }
+        return j.data;
+      });
+  }
+  function tokenSisa(t){ try { var p = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); return p.exp - Date.now()/1000; } catch (e) { return -1; } }
+  function tampilLogin(pesan){
+    TOKEN = null; try { sessionStorage.removeItem('hris_token'); } catch (e) {}
+    if (pesan) $('loginInfo').textContent = pesan;
+    $('login').classList.add('on');
+    if (window.google && google.accounts && google.accounts.id) {
+      google.accounts.id.initialize({ client_id: CLIENT_ID, callback: function(r){ TOKEN = r.credential; try { sessionStorage.setItem('hris_token', TOKEN); } catch (e) {} $('login').classList.remove('on'); load(); }, auto_select: true, ux_mode: 'popup' });
+      $('gbtn').innerHTML = '';
+      google.accounts.id.renderButton($('gbtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 280, locale: 'id' });
+    } else setTimeout(function(){ tampilLogin(pesan); }, 300);
+  }
+  function $(id){ return document.getElementById(id); }
+  function nowSrv(){ return new Date(Date.now() + OFFSET); }
+  function fmt(d, opt){ return new Intl.DateTimeFormat('id-ID', Object.assign({ timeZone: ZONA }, opt)).format(d); }
+  function ymd(d){ return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year:'numeric', month:'2-digit', day:'2-digit' }).format(d); }
+  function durasi(s){ var j=Math.floor(s/3600), m=Math.floor(s%3600/60), d=s%60, p=[]; if(j)p.push(j+' jam'); if(j||m)p.push(m+' menit'); p.push(d+' detik'); return p.join(' '); }
+  function diag(k, v){ D[k] = v; $('diag').textContent = JSON.stringify(D, null, 2); }
+  function showErr(m){ var e=$('err'); e.textContent=m; e.style.display = m ? 'block' : 'none'; }
+
+  diag('userAgent', navigator.userAgent);
+  diag('dalamIframe', window.self !== window.top);
+  diag('geolocationAPI', 'geolocation' in navigator);
+
+  function tick(){
+    var n = nowSrv();
+    $('jam').textContent = fmt(n, { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).replace(/\./g, ':');
+    if (!INFO) return;
+    var live = $('live'), sudahMasuk = (INFO.riwayat || []).some(function(r){ return r.jenis === 'Masuk'; });
+    if (INFO.hariKerja && !sudahMasuk) {
+      var batas = new Date(ymd(n) + 'T' + INFO.jamMasuk + ':00+07:00');
+      var s = Math.floor((n - batas) / 1000);
+      live.style.display = 'block';
+      if (s > 0) { live.style.background = '#FDEBD3'; live.style.color = '#8A3F08'; live.textContent = 'Lewat ' + durasi(s) + ' dari jam masuk'; }
+      else { live.style.background = '#E3F4E8'; live.style.color = '#1E6B3A'; live.textContent = 'Jam masuk dalam ' + durasi(-s); }
+    } else live.style.display = 'none';
+  }
+  setInterval(tick, 1000); tick();
+
+  function initials(n){ return (n || '?').split(/\s+/).map(function(w){ return w[0]; }).slice(0,2).join('').toUpperCase(); }
+
+  function renderRiwayat(list){
+    var h = $('hist');
+    if (!list || !list.length) { h.innerHTML = '<span class="muted" style="padding:10px 0">Belum ada absen hari ini.</span>'; return; }
+    h.innerHTML = '';
+    list.forEach(function(r){
+      var row = document.createElement('div');
+      var cls = /Terlambat|cepat/.test(r.status) ? 'warn' : (/luar hari/.test(r.status) ? 'neu' : 'ok');
+      row.innerHTML = '<span><b></b> <span class="muted"></span></span><span class="chip ' + cls + '"></span>';
+      row.querySelector('b').textContent = r.jenis;
+      row.querySelector('.muted').textContent = r.jam;
+      row.querySelector('.chip').textContent = r.status;
+      h.appendChild(row);
+    });
+  }
+
+  function load(){
+    if (!TOKEN || tokenSisa(TOKEN) < 60) { tampilLogin(); return; }
+    api('info').then(function(info){
+      INFO = info; OFFSET = info.serverMs - Date.now();
+      diag('akun', info.email || '(email tidak terbaca)');
+      $('tgl').textContent = fmt(nowSrv(), { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      var jam = Number(fmt(nowSrv(), { hour:'2-digit', hour12:false }));
+      var salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+      $('sapa').textContent = info.terdaftar ? salam + ', ' + info.nama.split(' ')[0] : 'Akun belum terdaftar';
+      $('avatar').textContent = initials(info.nama || info.email);
+      $('jm').textContent = info.jamMasuk.replace(':', '.'); $('jp').textContent = info.jamPulang.replace(':', '.');
+      var hc = $('hariChip'); hc.textContent = info.hariKerja ? 'Hari kerja' : 'Di luar hari kerja'; hc.className = 'chip ' + (info.hariKerja ? 'ok' : 'neu');
+      $('mapLink').href = 'https://www.google.com/maps?q=' + info.kantor.lat + ',' + info.kantor.lng;
+      if (!info.terdaftar) showErr('Akun ' + (info.email || '') + ' belum didaftarkan oleh HR.');
+      renderRiwayat(info.riwayat);
+      updateLokasi(); siap(); tick();
+    }).catch(function(e){
+      if (e.kode === 'LOGIN') tampilLogin(e.message); else showErr('Gagal memuat: ' + e.message);
+    });
+  }
+  $('keluar').addEventListener('click', function(){
+    if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+    INFO = null; tampilLogin('Anda sudah keluar.');
+  });
+
+  function jarak(a, b, c, d){ var R=6371000, r=Math.PI/180, x=(c-a)*r, y=(d-b)*r, h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.atan2(Math.sqrt(h), Math.sqrt(1-h)); }
+
+  function updateLokasi(){
+    if (!INFO) return;
+    if (POS) {
+      var m = Math.round(jarak(POS.lat, POS.lng, INFO.kantor.lat, INFO.kantor.lng));
+      var ok = m <= INFO.kantor.radiusMeter;
+      $('locTitle').innerHTML = '';
+      var t = document.createElement('span'); t.textContent = m + ' m dari kantor ';
+      var c = document.createElement('span'); c.className = 'chip ' + (ok ? 'ok' : 'warn'); c.textContent = ok ? 'Dalam radius' : 'Di luar radius';
+      $('locTitle').appendChild(t); $('locTitle').appendChild(c);
+      $('locSub').textContent = 'Akurasi ±' + Math.round(POS.acc) + ' m · batas ' + INFO.kantor.radiusMeter + ' m';
+    } else if (GPS_ERR) {
+      $('locTitle').textContent = 'Lokasi tidak terbaca';
+      $('locSub').textContent = GPS_ERR + '. Absen tetap bisa dengan selfie.';
+    }
+  }
+
+  function ambilGps(){
+    $('locTitle').textContent = 'Mengecek lokasi…'; $('locSub').textContent = 'Izinkan akses lokasi bila diminta.';
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then(function(p){ diag('izinLokasi', p.state); }).catch(function(e){ diag('izinLokasi', 'tidak bisa dicek: ' + e.message); });
+    }
+    if (!('geolocation' in navigator)) { GPS_ERR = 'Browser tidak mendukung GPS'; diag('gpsError', GPS_ERR); updateLokasi(); return; }
+    var t0 = Date.now();
+    navigator.geolocation.getCurrentPosition(function(p){
+      POS = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; GPS_ERR = '';
+      diag('gps', { lat: POS.lat, lng: POS.lng, akurasiMeter: Math.round(POS.acc), waktuMs: Date.now() - t0 });
+      updateLokasi();
+    }, function(e){
+      var kode = { 1: 'Izin lokasi ditolak', 2: 'Posisi tidak tersedia', 3: 'Waktu habis' }[e.code] || 'Error';
+      GPS_ERR = kode; POS = null;
+      diag('gpsError', { kode: e.code, pesan: e.message, waktuMs: Date.now() - t0 });
+      updateLokasi();
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+  $('cekLagi').addEventListener('click', ambilGps);
+  ambilGps();
+
+  var STREAM = null;
+  function stopCam(){ if (STREAM) { STREAM.getTracks().forEach(function(t){ t.stop(); }); STREAM = null; } $('camwrap').classList.remove('on'); }
+  function bukaCam(){
+    showErr('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      diag('kameraError', 'getUserMedia tidak tersedia');
+      showErr('Kamera tidak bisa dibuka di browser ini. Coba buka link dengan Chrome atau Safari terbaru.');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false })
+      .then(function(st){
+        STREAM = st; var v = $('video'); v.srcObject = st;
+        var tr = st.getVideoTracks()[0], set = tr && tr.getSettings ? tr.getSettings() : {};
+        diag('kamera', { label: tr ? tr.label : '', facingMode: set.facingMode || '(tidak dilaporkan)', resolusi: (set.width || '?') + 'x' + (set.height || '?') });
+        $('camwrap').classList.add('on');
+        var p = v.play(); if (p && p.catch) p.catch(function(){});
+      })
+      .catch(function(e){
+        diag('kameraError', { nama: e.name, pesan: e.message });
+        showErr(e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Aktifkan izin kamera untuk browser ini di pengaturan HP, lalu coba lagi.' : 'Kamera tidak bisa dibuka: ' + e.message);
+      });
+  }
+  function jepret(){
+    var v = $('video'); if (!v.videoWidth) return;
+    var size = Math.min(v.videoWidth, v.videoHeight), out = 720;
+    var cv = document.createElement('canvas'); cv.width = out; cv.height = Math.round(out * 4 / 3);
+    var g = cv.getContext('2d'), sw = size * 0.75, sh = size, sx = (v.videoWidth - sw) / 2, sy = (v.videoHeight - sh) / 2;
+    g.translate(cv.width, 0); g.scale(-1, 1);
+    g.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    var n = nowSrv(), band = 92;
+    g.fillStyle = 'rgba(19,35,63,.82)'; g.fillRect(0, cv.height - band, cv.width, band);
+    g.fillStyle = '#E8A33D'; g.fillRect(0, cv.height - band, 8, band);
+    g.fillStyle = '#FFFFFF'; g.font = '700 26px sans-serif';
+    g.fillText(fmt(n, { day:'2-digit', month:'2-digit', year:'numeric' }) + '  ' + fmt(n, { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).replace(/\./g, ':') + ' WIB', 24, cv.height - band + 38);
+    g.font = '500 20px sans-serif'; g.fillStyle = '#C9D2E3';
+    var lok = POS && INFO ? Math.round(jarak(POS.lat, POS.lng, INFO.kantor.lat, INFO.kantor.lng)) + ' m dari kantor' : 'lokasi tidak terbaca';
+    g.fillText((INFO && INFO.nama ? INFO.nama : '') + ' \u00b7 HRIS Janguleee \u00b7 ' + lok, 24, cv.height - band + 72);
+    FOTO = cv.toDataURL('image/jpeg', 0.8);
+    stopCam();
+    var s = $('shot'); s.classList.add('has'); s.innerHTML = '';
+    var im = document.createElement('img'); im.alt = 'Pratinjau selfie'; im.src = FOTO; s.appendChild(im);
+    $('fotoInfo').textContent = 'Foto siap \u00b7 ketuk untuk ulang';
+    diag('fotoKirimKb', Math.round(FOTO.length * 0.75 / 1024));
+    siap();
+  }
+  $('shot').addEventListener('click', bukaCam);
+  $('jepret').addEventListener('click', jepret);
+  $('camTutup').addEventListener('click', stopCam);
+  setInterval(function(){ if ($('camwrap').classList.contains('on')) $('camJam').textContent = fmt(nowSrv(), { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).replace(/\./g, ':'); }, 500);
+
+  function siap(){ var ok = !!(INFO && INFO.terdaftar && FOTO); $('bMasuk').disabled = !ok; $('bPulang').disabled = !ok; }
+
+  function kirim(jenis){
+    showErr('');
+    var b = jenis === 'Masuk' ? $('bMasuk') : $('bPulang'), label = b.textContent;
+    $('bMasuk').disabled = $('bPulang').disabled = true;
+    b.innerHTML = '<span class="spin"></span> Menyimpan…';
+    var t0 = Date.now();
+    api('absen', { jenis: jenis, foto: FOTO, lat: POS ? POS.lat : null, lng: POS ? POS.lng : null, akurasi: POS ? POS.acc : null, gpsError: GPS_ERR, perangkat: navigator.userAgent }).then(function(r){
+      diag('simpanMs', Date.now() - t0);
+      b.textContent = label;
+      INFO.riwayat = r.riwayat; renderRiwayat(r.riwayat);
+      var telat = /Terlambat|cepat/.test(r.status);
+      $('tick').style.background = telat ? '#FDEBD3' : '#E3F4E8';
+      $('tick').innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="' + (telat ? '#8A3F08' : '#1E6B3A') + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (telat ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' : '<path d="M20 6 9 17l-5-5"/>') + '</svg>';
+      $('hasilJudul').textContent = 'Absen ' + r.jenis.toLowerCase() + ' tercatat';
+      $('hasilJam').textContent = r.jam;
+      $('hasilStatus').innerHTML = ''; var c = document.createElement('span'); c.className = 'chip ' + (telat ? 'warn' : 'ok'); c.textContent = r.status; $('hasilStatus').appendChild(c);
+      $('hasilLok').textContent = r.jarak !== '' ? r.statusLokasi + ' · ' + r.jarak + ' m dari kantor' : r.statusLokasi;
+      $('sheet').classList.add('on');
+      FOTO = null; var s = $('shot'); s.classList.remove('has'); s.innerHTML = '<span>Buka kamera</span>'; $('fotoInfo').textContent = 'Wajib, langsung dari kamera depan';
+      siap();
+    }).catch(function(e){
+      b.textContent = label; siap();
+      if (e.kode === 'LOGIN') tampilLogin(e.message); else showErr(e.message);
+    });
+  }
+  $('bMasuk').addEventListener('click', function(){ kirim('Masuk'); });
+  $('bPulang').addEventListener('click', function(){ kirim('Pulang'); });
+  $('tutup').addEventListener('click', function(){ $('sheet').classList.remove('on'); });
+
+  load();
+</script>
+</body>
+</html>

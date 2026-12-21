@@ -101,12 +101,13 @@
   .kpi.ok{background:var(--okbg)}.kpi.ok b,.kpi.ok small{color:var(--ok)}
   .total{margin-top:10px;font-size:13px;font-weight:700;color:var(--warn);background:var(--warnbg);border-radius:12px;padding:10px 12px;display:none}
   .plist{display:flex;flex-direction:column;margin-top:6px}
-  .prow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #EEF1F6;animation:rise .4s both}
+  .prow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:'av nm ch' 'av sb sb';column-gap:12px;row-gap:2px;align-items:center;padding:11px 0;border-bottom:1px solid #EEF1F6;animation:rise .4s both}
+  .prow .pav{grid-area:av;align-self:start}.prow .pnm{grid-area:nm;font-size:14px;line-height:1.3;font-weight:700}.prow .psb{grid-area:sb;font-size:12px;color:var(--muted);line-height:1.4}.prow .pright{grid-area:ch}
   .prow:last-child{border-bottom:0}
   .pav{width:36px;height:36px;border-radius:50%;background:#EEF1F6;color:var(--navy);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
   .pmid{flex:1;min-width:0}.pmid b{display:block;font-size:14px;line-height:1.3}.pmid small{display:block;font-size:12px;color:var(--muted)}
-  .pright{text-align:right;flex:none;max-width:48%}
-  .pright .chip{white-space:normal;text-align:right;justify-content:flex-end}
+  .pright{display:flex;flex-direction:column;align-items:flex-end}
+  .pright .chip{white-space:nowrap;text-align:center;justify-content:center;line-height:1.2}
   .live2{display:block;font-size:11px;font-weight:700;color:var(--bad);margin-top:3px;font-variant-numeric:tabular-nums}
   .kosong{font-size:13px;color:var(--muted);padding:10px 0}
   .banner{border-radius:14px;padding:12px 14px;font-size:13px;font-weight:700;background:#EEF1F6;color:#3F4756;margin-top:12px;display:none}
@@ -498,8 +499,9 @@
   function baris(nama, sub, chipTeks, chipCls, extra){
     var r = el('div', 'prow');
     r.appendChild(el('div', 'pav', initials(nama)));
-    var m = el('div', 'pmid'); m.appendChild(el('b', '', nama)); if (sub) m.appendChild(el('small', '', sub)); r.appendChild(m);
+    r.appendChild(el('div', 'pnm', nama));
     var k = el('div', 'pright'); k.appendChild(el('span', 'chip ' + chipCls, chipTeks)); if (extra) k.appendChild(extra); r.appendChild(k);
+    if (sub) r.appendChild(el('div', 'psb', sub));
     return r;
   }
   function isiList(id, items, kosong){
@@ -524,6 +526,8 @@
 
   var BUKA = { kantor: null }, DATA = null;
   function hm(t){ return t ? String(t).slice(0, 5) : ''; }
+  function menitTeks(m){ m = Number(m) || 0; var j = Math.floor(m / 60), r = m % 60; return (j ? j + ' Jam' + (r ? ' ' : '') : '') + (r || !j ? r + ' Menit' : ''); }
+  function besar(t){ return String(t || '').replace(/(\d+) (jam|menit|detik)/g, function(_, n, u){ return n + ' ' + u.charAt(0).toUpperCase() + u.slice(1); }); }
 
   function pasangTile(tombol, grup){
     tombol.addEventListener('click', function(){
@@ -588,7 +592,7 @@
     });
     var rows = pilih.map(function(x){
       var sub = (x.jabatan || '') + (x.pulang ? ' \u00b7 pulang ' + hm(x.pulang) : '') + (x.ket ? ' \u00b7 ' + x.ket : '');
-      if (x.kategori === 'terlambat') return baris(x.nama, 'Masuk ' + x.masuk + (sub ? ' \u00b7 ' + sub : ''), x.status, 'warn');
+      if (x.kategori === 'terlambat') return baris(x.nama, 'Masuk ' + x.masuk + (sub ? ' \u00b7 ' + sub : ''), besar(x.status), 'warn');
       if (x.kategori === 'tepat' || x.kategori === 'hadir') return baris(x.nama, sub, 'Masuk ' + x.masuk, x.kategori === 'tepat' ? 'ok' : 'neu');
       if (x.kategori === 'belum') { var lv = null; if (d.hariIni) { lv = el('span', 'live2', ''); lv.dataset.dari = batas; } return baris(x.nama, x.jabatan, x.status, 'bad', lv); }
       return baris(x.nama, sub, x.status, 'neu');
@@ -651,9 +655,9 @@
     } else if (BUKA[grup] === 'terlambat') {
       judul = 'Terlambat';
       rows = (s.terlambat || []).filter(function(x){ return x.site === nm; }).map(function(x){
-        var sub = [x.masukPagi ? 'masuk pagi ' + x.masukPagi + (x.menitPagi ? ' (telat ' + x.menitPagi + ' mnt)' : '') : '',
-          x.masukMalam ? 'masuk malam ' + x.masukMalam + (x.menitMalam ? ' (telat ' + x.menitMalam + ' mnt)' : '') : ''].filter(Boolean).join(' \u00b7 ');
-        return baris(x.nama, sub, 'Telat ' + x.menit + ' mnt', 'warn');
+        var sub = [x.masukPagi ? 'masuk pagi ' + x.masukPagi + (x.menitPagi && x.menitMalam ? ' (' + menitTeks(x.menitPagi).toLowerCase() + ')' : '') : '',
+          x.masukMalam ? 'masuk malam ' + x.masukMalam + (x.menitMalam && x.menitPagi ? ' (' + menitTeks(x.menitMalam).toLowerCase() + ')' : '') : ''].filter(Boolean).join(' \u00b7 ');
+        return baris(x.nama, sub, 'Terlambat ' + menitTeks(x.menit), 'warn');
       });
     } else {
       judul = 'Tidak hadir, izin, sakit & cuti';

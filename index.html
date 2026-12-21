@@ -193,7 +193,7 @@
     </div>
 
     <div class="view" id="viewDash" hidden>
-      <section class="card">
+      <section class="card" id="cKantor">
         <div class="row"><h2>Kehadiran kantor</h2><span class="chip neu" id="dHari">—</span></div>
         <div class="dhead">
           <label class="muted" for="dTgl" style="font-weight:700">Tanggal</label>
@@ -202,7 +202,7 @@
           <span class="muted" id="dUpdate" style="margin-left:auto;font-size:12px"></span>
         </div>
         <div class="banner" id="dBanner"></div>
-        <div class="kpis">
+        <div class="kpis" id="kpiKantor">
           <div class="kpi ok"><small>Hadir</small><b id="kHadir">–</b></div>
           <div class="kpi warn"><small>Terlambat</small><b id="kTelat">–</b></div>
           <div class="kpi bad"><small id="kBelumL">Belum absen</small><b id="kBelum">–</b></div>
@@ -213,25 +213,25 @@
         <div class="total" id="dTotal"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cTelat">
         <h2>Terlambat</h2>
         <div class="plist" id="lTelat"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cTidak">
         <h2>Tidak masuk &amp; belum absen</h2>
         <div class="plist" id="lTidak"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cTepat">
         <h2>Hadir tepat waktu</h2>
         <div class="plist" id="lTepat"></div>
       </section>
 
-      <section class="card">
+      <section class="card" id="cSite">
         <div class="row"><h2>Site (mesin Fingerspot)</h2><span class="chip neu" id="sTgl">—</span></div>
         <div id="sIsi"></div>
-        <p class="note">Data site berasal dari laporan Fingerspot yang ditempel admin, untuk tanggal yang dipilih di tab DASHBOARD pada Google Sheet. Mesin Fingerspot mencatat sampai menit, jadi keterlambatan site ditampilkan dalam menit.</p>
+        <p class="note">Data site diambil otomatis dari laporan Fingerspot yang diunggah admin ke folder Absensi di Google Drive (dicek setiap 15 menit) dan menampilkan tanggal data terbaru. Mesin Fingerspot mencatat sampai menit, jadi keterlambatan site ditampilkan dalam menit.</p>
       </section>
     </div>
   </main>
@@ -299,7 +299,7 @@
     $('jam').textContent = fmt(n, { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).replace(/\./g, ':');
     if (!INFO) return;
     var live = $('live'), sudahMasuk = (INFO.riwayat || []).some(function(r){ return r.jenis === 'Masuk'; });
-    if (INFO.hariKerja && !sudahMasuk) {
+    if (INFO.wajibAbsen && INFO.hariKerja && !sudahMasuk) {
       var batas = new Date(ymd(n) + 'T' + INFO.jamMasuk + ':00+07:00');
       var s = Math.floor((n - batas) / 1000);
       live.style.display = 'block';
@@ -340,11 +340,14 @@
       $('avatar').textContent = initials(info.nama || info.email);
       $('jm').textContent = info.jamMasuk.replace(':', '.'); $('jp').textContent = info.jamPulang.replace(':', '.');
       var hc = $('hariChip'); hc.textContent = info.hariLabel || (info.hariKerja ? 'Hari kerja' : 'Di luar hari kerja'); hc.className = 'chip ' + (info.hariKerja ? 'ok' : 'neu'); hc.style.whiteSpace = 'normal';
-      $('tabs').classList.toggle('on', !!info.dashboard);
+      var hanyaDash = !!info.dashboard && !info.wajibAbsen;
+      $('tabs').classList.toggle('on', !!info.dashboard && !!info.wajibAbsen);
+      if (hanyaDash && $('viewDash').hidden) pilihTab(true);
       $('kartuDiag').hidden = info.peran !== 'HCGA';
       if (info.dashboard && !$('dTgl').value) $('dTgl').value = ymd(nowSrv());
       $('mapLink').href = 'https://www.google.com/maps?q=' + info.kantor.lat + ',' + info.kantor.lng;
       if (!info.terdaftar) showErr('Akun ' + (info.email || '') + ' belum didaftarkan oleh HR.');
+      else if (!info.wajibAbsen && !info.dashboard) showErr('Absen kantor belum diberlakukan untuk akun Anda. HR akan memberi tahu jika sudah dimulai.');
       renderRiwayat(info.riwayat);
       updateLokasi(); siap(); tick();
     }).catch(function(e){
@@ -448,7 +451,7 @@
 
   function sudah(jenis){ if (!INFO || INFO.modeUji) return null; var r = (INFO.riwayat || []).filter(function(x){ return x.jenis === jenis && x.resmi; }); return r.length ? r[r.length - 1].jam : null; }
   function siap(){
-    var ok = !!(INFO && INFO.terdaftar && FOTO), m = sudah('Masuk'), p = sudah('Pulang');
+    var ok = !!(INFO && INFO.terdaftar && INFO.wajibAbsen && FOTO), m = sudah('Masuk'), p = sudah('Pulang');
     $('bMasuk').disabled = !ok || !!m; $('bPulang').disabled = !ok || !!p;
     $('bMasuk').textContent = m ? 'Masuk ' + m.slice(0, 5) + ' \u2713' : 'Absen Masuk';
     $('bPulang').textContent = p ? 'Pulang ' + p.slice(0, 5) + ' \u2713' : 'Absen Pulang';
@@ -535,6 +538,13 @@
     if (!d.hari.kerja) { b.style.display = 'block'; b.textContent = 'Kantor libur \u00b7 ' + d.hari.label; }
     else b.style.display = 'none';
 
+    var aktif = k.total > 0;
+    ['cTelat', 'cTidak', 'cTepat'].forEach(function(id){ $(id).hidden = !aktif; });
+    $('kpiKantor').style.display = aktif ? '' : 'none';
+    var vd = $('viewDash');
+    if (!aktif && vd.firstElementChild !== $('cSite')) vd.insertBefore($('cSite'), vd.firstElementChild);
+    if (aktif && vd.lastElementChild !== $('cSite')) vd.appendChild($('cSite'));
+    if (!aktif) { b.style.display = 'block'; b.textContent = 'Absensi kantor belum diberlakukan.' + (!d.hari.kerja ? ' Hari ini ' + d.hari.label + '.' : ''); }
     $('kHadir').innerHTML = ''; $('kHadir').appendChild(document.createTextNode(k.hadir)); $('kHadir').appendChild(el('span', '', '/' + k.total));
     $('kTelat').textContent = k.terlambat;
     $('kBelum').textContent = k.belum;

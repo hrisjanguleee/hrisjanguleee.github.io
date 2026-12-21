@@ -115,6 +115,17 @@
   .stab th:first-child,.stab td:first-child{text-align:left}
   .stab td{padding:9px 4px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;border-bottom:1px solid #EEF1F6}
   .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+  button.kpi{border:0;font:inherit;text-align:left;cursor:pointer;position:relative;transition:transform .15s,box-shadow .2s}
+  button.kpi:active{transform:scale(.97)}
+  button.kpi::after{content:'';position:absolute;right:10px;top:12px;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.45;transition:transform .25s}
+  button.kpi[aria-expanded="true"]{box-shadow:inset 0 0 0 2px currentColor}
+  button.kpi[aria-expanded="true"]::after{transform:rotate(225deg);top:15px}
+  button.kpi.ok{color:var(--ok)}button.kpi.warn{color:var(--warn)}button.kpi.bad{color:var(--bad)}button.kpi{color:var(--muted)}
+  .dpanel{margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:6px 14px 4px;animation:rise .3s both}
+  .dpanel-h{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px;font-size:13px}
+  .kpisite{margin-top:10px}
+  .sitesub{margin-top:4px}
+  #cSite{gap:14px}
   h3.sub{margin:14px 0 0;font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
 </style>
 </head>
@@ -203,36 +214,18 @@
         </div>
         <div class="banner" id="dBanner"></div>
         <div class="kpis" id="kpiKantor">
-          <div class="kpi ok"><small>Hadir</small><b id="kHadir">–</b></div>
-          <div class="kpi warn"><small>Terlambat</small><b id="kTelat">–</b></div>
-          <div class="kpi bad"><small id="kBelumL">Belum absen</small><b id="kBelum">–</b></div>
-          <div class="kpi"><small>Izin</small><b id="kIzin">–</b></div>
-          <div class="kpi"><small>Sakit</small><b id="kSakit">–</b></div>
-          <div class="kpi"><small>Cuti</small><b id="kCuti">–</b></div>
+          <button type="button" class="kpi ok" data-k="hadir" aria-expanded="false"><small>Hadir</small><b id="kHadir">–</b></button>
+          <button type="button" class="kpi warn" data-k="terlambat" aria-expanded="false"><small>Terlambat</small><b id="kTelat">–</b></button>
+          <button type="button" class="kpi bad" data-k="belum" aria-expanded="false"><small id="kBelumL">Belum absen</small><b id="kBelum">–</b></button>
+          <button type="button" class="kpi" data-k="izin" aria-expanded="false"><small>Izin</small><b id="kIzin">–</b></button>
+          <button type="button" class="kpi" data-k="sakit" aria-expanded="false"><small>Sakit</small><b id="kSakit">–</b></button>
+          <button type="button" class="kpi" data-k="cuti" aria-expanded="false"><small>Cuti</small><b id="kCuti">–</b></button>
         </div>
+        <div class="dpanel" id="kPanel" hidden></div>
         <div class="total" id="dTotal"></div>
       </section>
 
-      <section class="card" id="cTelat">
-        <h2>Terlambat</h2>
-        <div class="plist" id="lTelat"></div>
-      </section>
-
-      <section class="card" id="cTidak">
-        <h2>Tidak masuk &amp; belum absen</h2>
-        <div class="plist" id="lTidak"></div>
-      </section>
-
-      <section class="card" id="cTepat">
-        <h2>Hadir tepat waktu</h2>
-        <div class="plist" id="lTepat"></div>
-      </section>
-
-      <section class="card" id="cSite">
-        <div class="row"><h2>Site (mesin Fingerspot)</h2><span class="chip neu" id="sTgl">—</span></div>
-        <div id="sIsi"></div>
-        <p class="note">Data site diambil otomatis dari laporan Fingerspot yang diunggah admin ke folder Absensi di Google Drive (dicek setiap 15 menit) dan menampilkan tanggal data terbaru. Mesin Fingerspot mencatat sampai menit, jadi keterlambatan site ditampilkan dalam menit.</p>
-      </section>
+      <div class="view" id="cSite"></div>
     </div>
   </main>
 </div>
@@ -529,7 +522,32 @@
     });
   }
 
+  var BUKA = { kantor: null }, DATA = null;
+  function hm(t){ return t ? String(t).slice(0, 5) : ''; }
+
+  function pasangTile(tombol, grup){
+    tombol.addEventListener('click', function(){
+      BUKA[grup] = BUKA[grup] === tombol.dataset.k ? null : tombol.dataset.k;
+      if (grup === 'kantor') panelKantor(); else panelSite(grup.slice(5));
+    });
+  }
+  function tandaiTile(wadah, grup){
+    var t = wadah.querySelectorAll('.kpi[data-k]');
+    for (var i = 0; i < t.length; i++) t[i].setAttribute('aria-expanded', String(BUKA[grup] === t[i].dataset.k));
+  }
+  function isiPanel(panel, judul, rows, kosong){
+    panel.innerHTML = '';
+    panel.hidden = false;
+    var h = el('div', 'dpanel-h'); h.appendChild(el('b', '', judul)); h.appendChild(el('span', 'muted', rows.length + ' orang')); panel.appendChild(h);
+    var list = el('div', 'plist'); panel.appendChild(list);
+    if (!rows.length) list.appendChild(el('div', 'kosong', kosong));
+    rows.forEach(function(r, i){ r.style.animationDelay = Math.min(i * 0.025, 0.4) + 's'; list.appendChild(r); });
+  }
+
+  (function(){ var t = $('kpiKantor').querySelectorAll('.kpi[data-k]'); for (var i = 0; i < t.length; i++) pasangTile(t[i], 'kantor'); })();
+
   function renderDash(d){
+    DATA = d;
     var k = d.kantor;
     $('dHari').textContent = d.hari.namaHari + ', ' + fmt(new Date(d.tanggal + 'T12:00:00+07:00'), { day:'numeric', month:'short', year:'numeric' });
     $('dUpdate').textContent = 'Diperbarui ' + fmt(nowSrv(), { hour:'2-digit', minute:'2-digit', hour12:false }).replace('.', ':');
@@ -539,83 +557,109 @@
     else b.style.display = 'none';
 
     var aktif = k.total > 0;
-    ['cTelat', 'cTidak', 'cTepat'].forEach(function(id){ $(id).hidden = !aktif; });
     $('kpiKantor').style.display = aktif ? '' : 'none';
     var vd = $('viewDash');
     if (!aktif && vd.firstElementChild !== $('cSite')) vd.insertBefore($('cSite'), vd.firstElementChild);
     if (aktif && vd.lastElementChild !== $('cSite')) vd.appendChild($('cSite'));
-    if (!aktif) { b.style.display = 'block'; b.textContent = 'Absensi kantor belum diberlakukan.' + (!d.hari.kerja ? ' Hari ini ' + d.hari.label + '.' : ''); }
+    if (!aktif) { b.style.display = 'block'; b.textContent = 'Absensi kantor belum diberlakukan.' + (!d.hari.kerja ? ' Hari ini ' + d.hari.label + '.' : ''); BUKA.kantor = null; }
     $('kHadir').innerHTML = ''; $('kHadir').appendChild(document.createTextNode(k.hadir)); $('kHadir').appendChild(el('span', '', '/' + k.total));
     $('kTelat').textContent = k.terlambat;
     $('kBelum').textContent = k.belum;
     $('kBelumL').textContent = d.hariIni ? 'Belum absen' : 'Tanpa keterangan';
     $('kIzin').textContent = k.izin + k.dinas; $('kSakit').textContent = k.sakit; $('kCuti').textContent = k.cuti;
     var t = $('dTotal');
-    if (k.terlambat) { t.style.display = 'block'; t.textContent = 'Total keterlambatan ' + k.totalTelatTeks + ' dari ' + k.terlambat + ' orang'; }
+    if (aktif && k.terlambat) { t.style.display = 'block'; t.textContent = 'Total keterlambatan ' + k.totalTelatTeks + ' dari ' + k.terlambat + ' orang'; }
     else t.style.display = 'none';
-
-    var batas = new Date(d.tanggal + 'T' + d.jamMasuk + ':00+07:00').getTime();
-    var telat = [], tidak = [], tepat = [];
-    k.daftar.forEach(function(p){
-      var sub = (p.jabatan || '') + (p.masuk ? ' \u00b7 masuk ' + p.masuk : '') + (p.pulang ? ' \u00b7 pulang ' + p.pulang : '');
-      if (p.kategori === 'terlambat') {
-        var x = p.lokasi ? el('small', 'muted', p.lokasi + (p.jarak !== '' ? ' \u00b7 ' + p.jarak + ' m' : '')) : null;
-        if (x) { x.style.display = 'block'; x.style.marginTop = '3px'; x.style.fontSize = '11px'; }
-        telat.push(baris(p.nama, sub, p.status, 'warn', x));
-      } else if (p.kategori === 'tepat' || p.kategori === 'hadir') {
-        tepat.push(baris(p.nama, sub, p.status, p.kategori === 'tepat' ? 'ok' : 'neu'));
-      } else if (p.kategori === 'belum') {
-        var lv = null;
-        if (d.hariIni) { lv = el('span', 'live2', ''); lv.dataset.dari = batas; }
-        tidak.push(baris(p.nama, p.jabatan, p.status, 'bad', lv));
-      } else if (p.kategori === 'menunggu' || p.kategori === 'libur') {
-        tidak.push(baris(p.nama, p.jabatan, p.status, 'neu'));
-      } else {
-        tidak.push(baris(p.nama, (p.jabatan || '') + (p.ket ? ' \u00b7 ' + p.ket : ''), p.status, 'neu'));
-      }
-    });
-    isiList('lTelat', telat, 'Tidak ada yang terlambat.');
-    isiList('lTidak', tidak, 'Semua staf kantor sudah absen masuk.');
-    isiList('lTepat', tepat, 'Belum ada yang absen tepat waktu.');
+    panelKantor();
     renderSite(d.site);
     tick();
   }
 
+  function panelKantor(){
+    var p = $('kPanel'), d = DATA;
+    tandaiTile($('kpiKantor'), 'kantor');
+    if (!d || !BUKA.kantor || !d.kantor.total) { p.hidden = true; p.innerHTML = ''; return; }
+    var kat = BUKA.kantor, batas = new Date(d.tanggal + 'T' + d.jamMasuk + ':00+07:00').getTime();
+    var pilih = d.kantor.daftar.filter(function(x){
+      if (kat === 'hadir') return x.kategori === 'tepat' || x.kategori === 'hadir';
+      if (kat === 'izin') return x.kategori === 'izin' || x.kategori === 'dinas';
+      if (kat === 'belum') return x.kategori === 'belum' || x.kategori === 'menunggu';
+      return x.kategori === kat;
+    });
+    var rows = pilih.map(function(x){
+      var sub = (x.jabatan || '') + (x.pulang ? ' \u00b7 pulang ' + hm(x.pulang) : '') + (x.ket ? ' \u00b7 ' + x.ket : '');
+      if (x.kategori === 'terlambat') return baris(x.nama, 'Masuk ' + x.masuk + (sub ? ' \u00b7 ' + sub : ''), x.status, 'warn');
+      if (x.kategori === 'tepat' || x.kategori === 'hadir') return baris(x.nama, sub, 'Masuk ' + x.masuk, x.kategori === 'tepat' ? 'ok' : 'neu');
+      if (x.kategori === 'belum') { var lv = null; if (d.hariIni) { lv = el('span', 'live2', ''); lv.dataset.dari = batas; } return baris(x.nama, x.jabatan, x.status, 'bad', lv); }
+      return baris(x.nama, sub, x.status, 'neu');
+    });
+    var judul = { hadir: 'Hadir tepat waktu', terlambat: 'Terlambat', belum: d.hariIni ? 'Belum absen' : 'Tanpa keterangan', izin: 'Izin & dinas luar', sakit: 'Sakit', cuti: 'Cuti' }[kat];
+    isiPanel(p, judul, rows, 'Tidak ada.');
+    tick();
+  }
+
+  var NAMA_SITE = { CIMALAKA: 'Site Cimalaka', MARIUK: 'Site Mariuk' };
   function renderSite(s){
-    var box = $('sIsi'); box.innerHTML = '';
-    if (!s || s.error) { $('sTgl').textContent = '—'; box.appendChild(el('div', 'kosong', s && s.error ? s.error : 'Belum ada data site.')); return; }
-    $('sTgl').textContent = s.tanggal ? fmt(new Date(s.tanggal + 'T12:00:00+07:00'), { day:'numeric', month:'short', year:'numeric' }) : '—';
-    if (!s.daftarSite.length) { box.appendChild(el('div', 'kosong', 'Belum ada data site untuk tanggal ini.')); return; }
-    var tb = el('table', 'stab'), th = el('tr');
-    ['Site', 'Bertugas', 'Telat', 'Tidak hadir', 'Izin/ sakit/ cuti', 'Scan tdk lengkap'].forEach(function(h){ var c = el('th', '', h); c.scope = 'col'; th.appendChild(c); });
-    var thead = el('thead'); thead.appendChild(th); tb.appendChild(thead);
-    var tbody = el('tbody');
-    s.daftarSite.forEach(function(x){
-      var tr = el('tr');
-      [x.nama, x.bertugas, x.terlambat, x.tidakHadir, x.sakit + x.izin + x.cuti + x.dinas, x.tidakLengkap].forEach(function(v, i){
-        var td = el('td', '', String(v));
-        if (i === 2 && v) td.style.color = 'var(--warn)';
-        if (i === 3 && v) td.style.color = 'var(--bad)';
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-    tb.appendChild(tbody); box.appendChild(tb);
-
-    box.appendChild(el('h3', 'sub', 'Terlambat di site'));
-    var lt = el('div', 'plist'); box.appendChild(lt);
-    if (!s.terlambat.length) lt.appendChild(el('div', 'kosong', 'Tidak ada yang terlambat.'));
-    s.terlambat.forEach(function(x){
-      var bag = []; if (x.menitPagi) bag.push('pagi ' + x.menitPagi + ' mnt'); if (x.menitMalam) bag.push('malam ' + x.menitMalam + ' mnt');
-      var sub = x.site + (x.masukPagi ? ' \u00b7 masuk pagi ' + x.masukPagi : '') + (x.masukMalam ? ' \u00b7 malam ' + x.masukMalam : '');
-      lt.appendChild(baris(x.nama, sub, 'Terlambat ' + bag.join(', '), 'warn'));
-    });
-
-    if (s.tidakMasuk.length) {
-      box.appendChild(el('h3', 'sub', 'Tidak masuk di site'));
-      var ln = el('div', 'plist'); box.appendChild(ln);
-      s.tidakMasuk.forEach(function(x){ ln.appendChild(baris(x.nama, x.site, x.jenis, x.jenis === 'Tidak hadir' ? 'bad' : 'neu')); });
+    var wadah = $('cSite'); wadah.innerHTML = '';
+    var tglTeks = s && s.tanggal ? fmt(new Date(s.tanggal + 'T12:00:00+07:00'), { weekday:'short', day:'numeric', month:'short', year:'numeric' }) : '—';
+    if (!s || s.error || !s.daftarSite.length) {
+      var c0 = el('section', 'card'); var r0 = el('div', 'row'); r0.appendChild(el('h2', '', 'Site')); r0.appendChild(el('span', 'chip neu', tglTeks)); c0.appendChild(r0);
+      c0.appendChild(el('div', 'kosong', s && s.error ? s.error : 'Belum ada data site untuk tanggal ini.'));
+      wadah.appendChild(c0); return;
     }
+    s.daftarSite.forEach(function(st, idx){
+      var nm = st.nama, grup = 'site:' + nm;
+      var hadir = (s.hadir || []).filter(function(x){ return x.site === nm; });
+      var telat = (s.terlambat || []).filter(function(x){ return x.site === nm; });
+      var tidak = (s.tidakMasuk || []).filter(function(x){ return x.site === nm; });
+      var card = el('section', 'card'); card.dataset.site = nm;
+      var r = el('div', 'row'); r.appendChild(el('h2', '', NAMA_SITE[nm] || ('Site ' + nm.charAt(0) + nm.slice(1).toLowerCase()))); r.appendChild(el('span', 'chip neu', tglTeks)); card.appendChild(r);
+      card.appendChild(el('div', 'muted sitesub', st.bertugas + ' orang bertugas hari ini' + (st.libur ? ' \u00b7 ' + st.libur + ' libur' : '')));
+      var kp = el('div', 'kpis kpisite');
+      [['hadir', 'ok', 'Hadir', hadir.length], ['terlambat', 'warn', 'Terlambat', telat.length], ['tidak', 'bad', 'Tidak hadir', tidak.length]].forEach(function(a){
+        var bt = el('button', 'kpi ' + a[1]); bt.type = 'button'; bt.dataset.k = a[0]; bt.setAttribute('aria-expanded', 'false');
+        bt.appendChild(el('small', '', a[2])); bt.appendChild(el('b', '', String(a[3])));
+        pasangTile(bt, grup); kp.appendChild(bt);
+      });
+      card.appendChild(kp);
+      var pn = el('div', 'dpanel'); pn.hidden = true; card.appendChild(pn);
+      if (idx === s.daftarSite.length - 1) card.appendChild(el('p', 'note', 'Ketuk kotak Hadir, Terlambat atau Tidak hadir untuk melihat nama dan jam absennya, ketuk lagi untuk menutup. Data diambil otomatis dari laporan Fingerspot di folder Absensi (dicek setiap 15 menit). Mesin Fingerspot mencatat sampai menit.'));
+      wadah.appendChild(card);
+      panelSite(nm);
+    });
+  }
+
+  function panelSite(nm){
+    var s = DATA && DATA.site, grup = 'site:' + nm;
+    var card = $('cSite').querySelector('section[data-site="' + nm + '"]');
+    if (!s || !card) return;
+    var p = card.querySelector('.dpanel');
+    tandaiTile(card, grup);
+    if (!BUKA[grup]) { p.hidden = true; p.innerHTML = ''; return; }
+    var rows = [], judul = '';
+    if (BUKA[grup] === 'hadir') {
+      judul = 'Hadir tepat waktu';
+      rows = (s.hadir || []).filter(function(x){ return x.site === nm; }).map(function(x){
+        var lain = [];
+        if (x.pulangSore) lain.push('pulang sore ' + x.pulangSore);
+        if (x.masukPagi && x.masukMalam) lain.push('masuk malam ' + x.masukMalam);
+        if (x.pulangMalam) lain.push('pulang malam ' + x.pulangMalam);
+        if (x.status === 'TIDAK LENGKAP' && x.ket) lain.push(x.ket.toLowerCase());
+        var chip = x.masukPagi ? 'Masuk ' + x.masukPagi : (x.masukMalam ? 'Masuk malam ' + x.masukMalam : 'Hadir');
+        return baris(x.nama, lain.join(' \u00b7 '), chip, x.status === 'TIDAK LENGKAP' ? 'neu' : 'ok');
+      });
+    } else if (BUKA[grup] === 'terlambat') {
+      judul = 'Terlambat';
+      rows = (s.terlambat || []).filter(function(x){ return x.site === nm; }).map(function(x){
+        var sub = [x.masukPagi ? 'masuk pagi ' + x.masukPagi + (x.menitPagi ? ' (telat ' + x.menitPagi + ' mnt)' : '') : '',
+          x.masukMalam ? 'masuk malam ' + x.masukMalam + (x.menitMalam ? ' (telat ' + x.menitMalam + ' mnt)' : '') : ''].filter(Boolean).join(' \u00b7 ');
+        return baris(x.nama, sub, 'Telat ' + x.menit + ' mnt', 'warn');
+      });
+    } else {
+      judul = 'Tidak hadir, izin, sakit & cuti';
+      rows = (s.tidakMasuk || []).filter(function(x){ return x.site === nm; }).map(function(x){ return baris(x.nama, '', x.jenis, x.jenis === 'Tidak hadir' ? 'bad' : 'neu'); });
+    }
+    isiPanel(p, judul, rows, 'Tidak ada.');
   }
 
   load();
